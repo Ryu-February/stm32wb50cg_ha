@@ -87,6 +87,7 @@ uint8_t rx_buf[32];       // 수신 버퍼
 uint8_t rx_index = 0;     // 수신 인덱스
 bool command_ready = false; // 파싱 준비 완료 flag
 int steps = 0;
+int total_steps = 0;
 extern volatile uint64_t tim2_us;
 extern volatile bool idx_change;
 extern volatile unsigned char cur_mode;
@@ -156,38 +157,57 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
 void parse_uart_command(void)
 {
-    if (!command_ready)
-        return;
+//	if(!command_ready)
+//		return;
+//
+//	command_ready = false;
 
-    command_ready = false;
-
-    if (rx_buf[0] == '<' && rx_buf[1] != '\0')
+    int i = 0;
+    while (cmd_buf[i] != '\0')
     {
-        char dir = rx_buf[1];
-        steps = atoi((char*)&rx_buf[2]);  // 예: "100"
-
-        if (dir == 'F')
-		{
-			op = FORWARD;
-			detected_left = COLOR_RED;
-		}
-        else if (dir == 'B')
+        if (cmd_buf[i] == '<' && cmd_buf[i+1] != '\0')
         {
-        	op = REVERSE;
-        	detected_left = COLOR_BLUE;
+            char dir = cmd_buf[i+1];
+            int j = i + 2;
+            char num_buf[6] = {0};
+            int k = 0;
+
+            while (cmd_buf[j] != '\0' && cmd_buf[j] != '>' && k < 5)
+                num_buf[k++] = cmd_buf[j++];
+
+            int step = atoi(num_buf);
+            total_steps += step;
+            StepOperation op = NONE;
+
+            if (dir == 'F') op = FORWARD;
+            else if (dir == 'B') op = REVERSE;
+            else if (dir == 'L') op = TURN_LEFT;
+            else if (dir == 'R') op = TURN_RIGHT;
+
+            if (op != NONE && step > 0 && step <= 10000)
+            {
+                enqueue_command(op, step);
+                uart_printf("Enqueued: %c%d\r\n", dir, step);
+            }
+
+            i = j;  // 다음 '<' 탐색
         }
-        else if (dir == 'L')
-		{
-			op = TURN_LEFT;
-			detected_left = COLOR_GREEN;
-		}
-        else if (dir == 'R')
-		{
-			op = TURN_RIGHT;
-			detected_left = COLOR_WHITE;
-		}
+        else
+        {
+            i++;
+        }
     }
-    uart_printf("rx_buffer: %s\r\n", rx_buf);
+
+    memset(rx_buf, 0, sizeof(rx_buf));
+}
+
+void try_parse_uart_command(void)
+{
+	if (command_ready)
+	{
+		command_ready = false;
+		parse_uart_command();  // cmd_buf 기반으로 enqueue
+	}
 }
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
@@ -300,7 +320,9 @@ int main(void)
 
   bh1745_color_data_t left_color, right_color;
 
-
+  Command current_cmd;
+  bool executing = false;
+  int executed_steps = 0;
 
 
   while (1)
