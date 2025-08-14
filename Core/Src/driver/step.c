@@ -387,11 +387,11 @@ uint16_t mode_to_step_count(color_mode_t mode)
 			return 2800;
 		case MODE_FAST_BACKWARD:
 		case MODE_SLOW_BACKWARD:
-			return 850;
+			return 2050;
 
 		case MODE_LEFT:
 		case MODE_RIGHT:
-			return 1130;
+			return 990;
 
 		case MODE_LONG_FORWARD:
 			return 1900;
