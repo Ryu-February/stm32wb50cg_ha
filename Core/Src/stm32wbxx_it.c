@@ -361,7 +361,7 @@ void TIM1_UP_TIM16_IRQHandler(void)
 				#elif(_USE_STEP_NUM == _STEP_NUM_728)
 				fix_step = 535;
 				#else
-				fix_step = 1130;
+				fix_step = 1000;
 				#endif
 				step_drive(TURN_LEFT);
 				step_op = TURN_LEFT;
@@ -372,7 +372,7 @@ void TIM1_UP_TIM16_IRQHandler(void)
 				#elif(_USE_STEP_NUM == _STEP_NUM_728)
 				fix_step = 535;
 				#else
-				fix_step = 1130;
+				fix_step = 1000;
 				#endif
 				step_drive(TURN_RIGHT);
 				step_op = TURN_RIGHT;
@@ -383,12 +383,12 @@ void TIM1_UP_TIM16_IRQHandler(void)
 				step_drive(step_op);
 				break;
 			case MODE_FAST_FORWARD :
-				fix_step = 2500;
+				fix_step = 2050;
 				step_drive(FORWARD);
 				step_set_period(2000, 700);
 				break;
 			case MODE_SLOW_FORWARD :
-				fix_step = 2500;
+				fix_step = 2050;
 				step_drive(FORWARD);
 				step_set_period(700, 2000);
 				break;
