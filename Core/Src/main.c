@@ -36,6 +36,7 @@
 #include "buzzer.h"
 #include "pitches.h"
 #include "line_tracing.h"
+#include "queue.h"
 
 //#include "rtc.h"
 /* USER CODE END Includes */
@@ -70,6 +71,9 @@ TIM_HandleTypeDef htim17;
 UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
+
+static char cmd_buf[64];  // 기존 rx_buf에서 복사한 명령 보관용
+static bool has_saved_command = false;
 
 volatile bool is_sleep_requested = false;
 bool restored_standby = false;
