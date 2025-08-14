@@ -386,6 +386,90 @@ int main(void)
 		  }
 	  }
 */
+	  try_parse_uart_command();
+
+	 //	  parse_uart_command(); // 수신 명령 파싱 및 실행
+
+	 	  if (!executing && has_saved_command)
+	 	  {
+	 		  if (dequeue_command(&current_cmd))
+	 		  {
+	 			  executing = true;
+	 			  executed_steps = 0;
+	  //			  check_color = true;
+	 			  uart_printf("START %d step (%d)\r\n", current_cmd.op, current_cmd.steps);
+	 		  }
+	 	 }
+
+	 	  static bool end = false;
+	 	  if (has_saved_command && end && pb0_pressed)
+	 	  {
+	 		parse_uart_command();  // 기존 명령어 다시 파싱해서 큐에 재적재
+	 		end = false;
+	 	  }
+
+	 	  if(check_color == true && executing)
+	 	  {
+	 		  HAL_Delay(1000);
+
+	 		  switch (current_cmd.op)
+	 		  {
+	 			  case NONE :
+	 				  check_color = false;
+	 				  command_ready = false;
+	 				  uart_printf("ERROR\r\n");
+	 				  break;
+	 			  case FORWARD :
+	 				  uart_printf("FORWARD\r\n");
+	 				  break;
+	 			  case REVERSE :
+	 				  uart_printf("REVERSE\r\n");
+	 				  break;
+	 			  case TURN_LEFT :
+	 				  uart_printf("TURN_LEFT\r\n");
+	 				  break;
+	 			  case TURN_RIGHT :
+	 				  uart_printf("TURN_RIGHT\r\n");
+	 				  break;
+	 			  default :
+	 				  uart_printf("UNKNOWN CMD\r\n");
+	 				  break;
+	 		  }
+
+	 		  uart_printf("step: %d\r\n", current_cmd.steps);
+
+	 		  if (current_cmd.op != NONE && current_cmd.steps > 0 && current_cmd.steps <= 10000)
+	 		  {
+	 			  for (int i = 0; i < current_cmd.steps;)
+	 			  {
+	 				  uint64_t now = __HAL_TIM_GET_COUNTER(&htim2);
+	 				  static uint64_t prev_us = 0;
+
+	 				  if(now - prev_us > 10)
+	 				  {
+	 					  prev_us = now;
+	 					  step_drive(current_cmd.op);
+	 				  }
+
+	 				  if(idx_change == true)
+	 				  {
+	 					  idx_change = false;
+	 					  i++;
+	 					  if(total_steps < i)
+	 					  {
+	 						  check_color = false;
+	 					  }
+	 				  }
+	 			  }
+	 			  end = true;
+	 			  step_stop();
+	  //	          check_color = false;
+	 			  memset(rx_buf, 0, sizeof(rx_buf));
+	 			  executing = false;
+	 		  }
+	 	  }
+
+
 	  static bool buz_once = true;
 	  if(buz_once == true)
 	  {
