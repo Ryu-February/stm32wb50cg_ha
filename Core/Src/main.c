@@ -317,7 +317,7 @@ int main(void)
 
   step_init_all();
   step_stop();
-  step_set_period(1500, 1500);
+  step_set_period(500, 500);
 
   load_color_reference_table();
   calculate_color_brightness_offset();
